@@ -1,0 +1,54 @@
+"""Demo content: workspaces, bots, skills and a routine. Idempotent."""
+import os
+
+
+def _read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def seed(store, skills_dir):
+    if store.workspaces():
+        return False
+
+    for fname, name, title in [
+        ("signal-review.md", "signal-review", "Signal review SOP"),
+        ("ops-report.md", "ops-report", "Operations report SOP"),
+    ]:
+        store.add_skill(name, title, _read(os.path.join(skills_dir, fname)))
+
+    risk = store.add_workspace("Risk Ops", "Market monitoring and alert review")
+    payments = store.add_workspace("Payments Ops",
+                                   "A second workspace, isolated from Risk Ops")
+
+    signal_bot = store.add_bot(
+        risk, "Signal Review Bot",
+        "You are a risk analyst's assistant. You investigate market-data alerts: "
+        "pull the evidence, run the deterministic checks, attribute the likely "
+        "cause, and draft a report for human review.",
+        description="Investigates price alerts end to end and drafts review-ready reports.",
+        tools=["alerts_list_open", "alerts_get", "market_quotes", "risk_deviation_check"],
+        skills=["signal-review"],
+    )
+    store.add_bot(
+        risk, "Ops Reporter",
+        "You produce concise operational status reports for the monitoring stack.",
+        description="Summarises alert load and pipeline health.",
+        tools=["metrics_summary", "alerts_list_open"],
+        skills=["ops-report"],
+    )
+    store.add_bot(
+        payments, "Recon Helper",
+        "You help payments-ops staff triage open alerts. You only read; humans act.",
+        description="Alert triage helper for the payments workspace.",
+        tools=["alerts_list_open"],
+        skills=[],
+    )
+
+    store.add_routine(
+        risk, signal_bot, "Daily signal sweep",
+        "Sweep the open alerts, pick the most severe one, review it end to end "
+        "and produce a report.",
+        1440,
+    )
+    return True

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RiskDesk</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">⬡ RiskDesk <span class="tag" id="provider-tag"></span></div>
+
+    <label class="field">Workspace
+      <select id="workspace"></select>
+    </label>
+    <label class="field">Acting as
+      <select id="user"></select>
+    </label>
+
+    <nav id="nav">
+      <button data-view="chat" class="active">Chat</button>
+      <button data-view="artifacts">Artifacts</button>
+      <button data-view="routines">Routines</button>
+      <button data-view="audit">Audit log</button>
+      <button data-view="tools">Tools &amp; skills</button>
+    </nav>
+
+    <div class="bots-head">
+      <span>Bots</span>
+      <button id="new-bot" title="Create a bot">+ New</button>
+    </div>
+    <ul id="bot-list"></ul>
+
+    <footer>read-only tools · per-user audit trail · human review</footer>
+  </aside>
+
+  <main id="main"></main>
+
+  <dialog id="bot-dialog">
+    <form id="bot-form" method="dialog">
+      <h2>New bot</h2>
+      <label>Name <input name="name" required placeholder="e.g. Fee Checker"></label>
+      <label>Description <input name="description" placeholder="One line on what it does"></label>
+      <label>System prompt
+        <textarea name="system_prompt" rows="4" required
+          placeholder="Who the bot is and how it should work"></textarea>
+      </label>
+      <fieldset><legend>Tools this bot may call</legend>
+        <div id="tool-checks" class="checks"></div>
+      </fieldset>
+      <fieldset><legend>Skills (SOPs) to load</legend>
+        <div id="skill-checks" class="checks"></div>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" id="bot-cancel">Cancel</button>
+        <button type="submit" class="primary">Create bot</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
