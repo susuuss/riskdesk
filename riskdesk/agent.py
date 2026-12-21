@@ -72,12 +72,15 @@ class MockProvider:
 
     def _next_call(self, available, called, results, user_text):
         text = user_text.lower()
-        m = re.search(r"\b([Aa]-\d+)\b", user_text)
+        m = re.search(r"(?<![A-Za-z0-9])([Aa]-\d+)(?!\d)", user_text)
         alert_id = m.group(1).upper() if m else None
         symbol = self._symbol(results, user_text)
         wants_work = alert_id or symbol or any(
             k in text for k in ("alert", "review", "check", "sweep",
-                                "report", "status", "open", "investigate"))
+                                "report", "status", "open", "investigate",
+                                "告警", "预警", "警报", "检查", "复核", "审查",
+                                "调查", "报告", "状态", "扫一遍", "过一遍",
+                                "看看", "看一下"))
         if not wants_work:
             return None
 
