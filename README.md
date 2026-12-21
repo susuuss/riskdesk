@@ -32,13 +32,29 @@ python run.py
 Then try, in the chat: `Review alert A-101` — and watch the **Audit log** tab
 while you do.
 
-To use a real model instead of the mock provider:
+To use a real model instead of the mock provider, pick any of:
 
 ```bash
+# Claude
 export RISKDESK_PROVIDER=anthropic
 export ANTHROPIC_API_KEY=sk-ant-...   # never stored, never logged
 python run.py
+
+# DeepSeek / GLM (OpenAI-compatible presets)
+export RISKDESK_PROVIDER=deepseek     # or: glm
+export RISKDESK_API_KEY=...
+python run.py
+
+# Any other OpenAI-compatible endpoint (Ollama, OpenRouter, vLLM, ...)
+export RISKDESK_PROVIDER=openai
+export RISKDESK_BASE_URL=http://localhost:11434/v1
+export RISKDESK_MODEL=qwen2.5
+export RISKDESK_API_KEY=ollama        # whatever the endpoint expects
+python run.py
 ```
+
+Override the preset model with `RISKDESK_MODEL` (e.g. `glm-4.5-flash`,
+`deepseek-reasoner`).
 
 ## The demo scenario
 

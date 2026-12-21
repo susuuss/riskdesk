@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .agent import run_agent
+from .agent import PRESETS, run_agent
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(BASE, "static")
@@ -60,8 +60,13 @@ class RoutineIn(BaseModel):
 
 
 def provider_label():
-    if os.environ.get("RISKDESK_PROVIDER", "").lower() == "anthropic":
+    p = os.environ.get("RISKDESK_PROVIDER", "").lower()
+    if p == "anthropic":
         return "claude: " + os.environ.get("RISKDESK_MODEL", "claude-sonnet-5-5")
+    if p in PRESETS or p == "openai":
+        preset = PRESETS.get(p, {})
+        return p + ": " + os.environ.get("RISKDESK_MODEL",
+                                         preset.get("model", "custom"))
     return "mock (no API key needed)"
 
 

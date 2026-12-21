@@ -318,9 +318,97 @@ class AnthropicProvider:
         return out
 
 
+PRESETS = {
+    "deepseek": {"base_url": "https://api.deepseek.com/v1", "model": "deepseek-chat"},
+    "glm": {"base_url": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-flash"},
+}
+
+
+class OpenAICompatProvider:
+    """OpenAI-compatible chat-completions client (DeepSeek, GLM, Ollama, ...).
+
+    Anything that speaks the /chat/completions dialect works: pick a preset
+    via RISKDESK_PROVIDER=deepseek|glm, or RISKDESK_PROVIDER=openai with
+    RISKDESK_BASE_URL and RISKDESK_MODEL. The key comes from RISKDESK_API_KEY.
+    """
+
+    name = "openai-compat"
+
+    def __init__(self, base_url, model, key):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.key = key
+        if not self.key:
+            raise RuntimeError("RISKDESK_API_KEY is not set")
+
+    def complete(self, system, messages, tools):
+        payload = {
+            "model": self.model,
+            "max_tokens": 2000,
+            "messages": [{"role": "system", "content": system}] + self._convert(messages),
+        }
+        if tools:
+            payload["tools"] = [{"type": "function", "function": {
+                "name": t["name"], "description": t["description"],
+                "parameters": t["parameters"]}} for t in tools]
+        req = urllib.request.Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"content-type": "application/json",
+                     "authorization": "Bearer " + self.key})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", "replace")[:500]
+            raise RuntimeError("API error %s: %s" % (exc.code, body))
+        msg = data["choices"][0]["message"]
+        calls = []
+        for tc in msg.get("tool_calls") or []:
+            try:
+                args = json.loads(tc["function"].get("arguments") or "{}")
+            except ValueError:
+                args = {}
+            calls.append({"id": tc.get("id") or "call_%d" % (len(calls) + 1),
+                          "name": tc["function"]["name"], "args": args})
+        if calls:
+            return {"tool_calls": calls, "text": msg.get("content") or ""}
+        return {"text": msg.get("content") or ""}
+
+    @staticmethod
+    def _convert(messages):
+        out = []
+        for m in messages:
+            if m["role"] == "user":
+                out.append({"role": "user", "content": m["content"]})
+            elif m["role"] == "assistant":
+                entry = {"role": "assistant", "content": m.get("content") or None}
+                if m.get("tool_calls"):
+                    entry["tool_calls"] = [
+                        {"id": tc["id"], "type": "function",
+                         "function": {"name": tc["name"],
+                                      "arguments": json.dumps(tc.get("args") or {})}}
+                        for tc in m["tool_calls"]]
+                out.append(entry)
+            elif m["role"] == "tool":
+                out.append({"role": "tool", "tool_call_id": m["id"],
+                            "content": m["content"]})
+        return out
+
+
 def get_provider():
-    if os.environ.get("RISKDESK_PROVIDER", "").lower() == "anthropic":
+    p = os.environ.get("RISKDESK_PROVIDER", "").lower()
+    if p == "anthropic":
         return AnthropicProvider()
+    if p in PRESETS or p == "openai":
+        preset = PRESETS.get(p, {})
+        base = os.environ.get("RISKDESK_BASE_URL", preset.get("base_url", ""))
+        model = os.environ.get("RISKDESK_MODEL", preset.get("model", ""))
+        if not base or not model:
+            raise RuntimeError(
+                "RISKDESK_PROVIDER=openai needs RISKDESK_BASE_URL and RISKDESK_MODEL")
+        return OpenAICompatProvider(base, model,
+                                    os.environ.get("RISKDESK_API_KEY", ""))
     return MockProvider()
 
 
