@@ -23,6 +23,11 @@ HELP = ("I investigate monitoring alerts with read-only tools and draft reports 
         "for human review.\n\n"
         "Try: *review alert A-101*, *sweep the open alerts*, or *status report*.")
 
+DESIGNER_HELP = ("Describe a workflow you run by hand — who does what, in what "
+                 "order, how often — and I will draft it as a reusable SOP. "
+                 "You review the draft, then save it as a skill and schedule "
+                 "it as a routine.")
+
 
 class MockProvider:
     """Scripted, stateless policy: inspect the transcript, decide the next tool.
@@ -52,6 +57,10 @@ class MockProvider:
             if m["role"] == "user":
                 user_text = m["content"]
                 break
+        if not available:
+            # A bot with no tools is a drafter: turn the described workflow
+            # into an SOP draft for the human to approve.
+            return {"text": self._draft_sop(user_text)}
         clean = {k: v for k, v in results.items()
                  if not (isinstance(v, dict) and "error" in v)}
         nxt = self._next_call(available, called, clean, user_text)
@@ -130,6 +139,40 @@ class MockProvider:
                     "tools to go deeper." % (a["id"], a.get("symbol", "?"),
                                              a.get("severity", "?")))
         return HELP
+
+    @staticmethod
+    def _draft_sop(user_text):
+        text = user_text.strip()
+        if len(text) < 10:
+            return DESIGNER_HELP
+        parts = [p.strip(" -•\t") for p in
+                 re.split(r"[。；;！!？?\n]|(?<=[a-zA-Z0-9)])\.\s+", text)
+                 if p and p.strip(" -•\t")]
+        cadence = "on demand"
+        lowered = text.lower()
+        for pat, label in [("每天", "daily"), ("每日", "daily"), ("daily", "daily"),
+                           ("每周", "weekly"), ("weekly", "weekly"),
+                           ("每小时", "hourly"), ("hourly", "hourly"),
+                           ("每月", "monthly"), ("monthly", "monthly")]:
+            if pat in lowered:
+                cadence = label
+                break
+        title = parts[0][:40] if parts else "Untitled workflow"
+        steps = parts if len(parts) > 1 else [text]
+        lines = ["## SOP draft: %s" % title, "",
+                 "**Cadence**: %s · **Status**: draft — pending human approval" % cadence,
+                 "", "### Steps"]
+        for i, p in enumerate(steps, 1):
+            lines.append("%d. %s" % (i, p))
+        lines += ["", "### Before sign-off",
+                  "- [ ] Steps are in the right order and nothing is missing",
+                  "- [ ] Each step names the data it needs and where it comes from",
+                  "- [ ] The failure path is defined (who to tell, what to do)",
+                  "",
+                  "*If this looks right, use **Save as skill** below; attach the "
+                  "skill to a bot, then **Schedule as routine** if it runs on a "
+                  "cadence. Nothing is saved until you approve it.*"]
+        return "\n".join(lines)
 
     @staticmethod
     def _signal_report(results):

@@ -1,4 +1,5 @@
 """FastAPI layer: JSON API + the single-page UI."""
+import json
 import os
 from typing import List
 
@@ -39,6 +40,23 @@ class ArtifactIn(BaseModel):
     content: str
     created_by: str
     source: str = "chat"
+
+
+class SkillIn(BaseModel):
+    workspace_id: str
+    user: str
+    name: str
+    title: str
+    content: str
+
+
+class RoutineIn(BaseModel):
+    workspace_id: str
+    user: str
+    bot_id: str
+    name: str
+    prompt: str
+    interval_minutes: int
 
 
 def provider_label():
@@ -86,6 +104,32 @@ def create_app(store, broker, scheduler=None):
         bid = store.add_bot(body.workspace_id, body.name, body.system_prompt,
                             body.description, body.tools, body.skills)
         return store.bot(bid)
+
+    @app.post("/api/skills")
+    def create_skill(body: SkillIn):
+        # Approval endpoint: the model only drafts; a human decides what is
+        # saved. The save itself is audited under that human's identity.
+        slug = body.name.strip().lower().replace(" ", "-")
+        if not slug:
+            raise HTTPException(400, "skill name required")
+        store.add_skill(slug, body.title.strip() or slug, body.content)
+        store.add_audit(body.workspace_id, body.user, "(ui)", "skill_create",
+                        json.dumps({"name": slug}), True, "")
+        return store.skill(slug)
+
+    @app.post("/api/routines")
+    def create_routine(body: RoutineIn):
+        bot = store.bot(body.bot_id)
+        if not bot or bot["workspace_id"] != body.workspace_id:
+            raise HTTPException(404, "bot not found in this workspace")
+        if body.interval_minutes < 1:
+            raise HTTPException(400, "interval must be at least 1 minute")
+        rid = store.add_routine(body.workspace_id, body.bot_id, body.name,
+                                body.prompt, body.interval_minutes)
+        store.add_audit(body.workspace_id, body.user, "(ui)", "routine_create",
+                        json.dumps({"routine": body.name, "bot": bot["name"]}),
+                        True, "")
+        return store.routine(rid)
 
     @app.get("/api/artifacts")
     def artifacts(workspace_id: str):

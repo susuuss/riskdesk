@@ -52,8 +52,40 @@
         <div id="skill-checks" class="checks"></div>
       </fieldset>
       <div class="dialog-actions">
-        <button type="button" id="bot-cancel">Cancel</button>
+        <button type="button" class="cancel" data-close="bot-dialog">Cancel</button>
         <button type="submit" class="primary">Create bot</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="skill-dialog">
+    <form id="skill-form" method="dialog">
+      <h2>Save as skill</h2>
+      <p class="hint">The draft becomes a reusable SOP. Attach it to a bot
+        (“+ New”) so the bot follows it.</p>
+      <label>Skill name (slug) <input name="name" required placeholder="e.g. morning-alert-sweep"></label>
+      <label>Title <input name="title" required placeholder="e.g. Morning alert sweep SOP"></label>
+      <label>Content <textarea name="content" rows="10" required></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="cancel" data-close="skill-dialog">Cancel</button>
+        <button type="submit" class="primary">Save skill</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="routine-dialog">
+    <form id="routine-form" method="dialog">
+      <h2>Schedule as routine</h2>
+      <p class="hint">The chosen bot will run this prompt on a schedule and save
+        each report to Artifacts. If the routine should follow a skill you just
+        saved, pick (or create) a bot that has that skill attached.</p>
+      <label>Routine name <input name="name" required placeholder="e.g. Morning alert sweep"></label>
+      <label>Run with bot <select name="bot_id"></select></label>
+      <label>Every (minutes) <input name="interval_minutes" type="number" min="1" value="1440" required></label>
+      <label>Prompt for each run <textarea name="prompt" rows="3" required></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="cancel" data-close="routine-dialog">Cancel</button>
+        <button type="submit" class="primary">Schedule</button>
       </div>
     </form>
   </dialog>

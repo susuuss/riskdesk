@@ -74,6 +74,26 @@ class MockAgentTest(unittest.TestCase):
                            "review alert A-101", provider=MockProvider())
         self.assertEqual(events[-1]["type"], "final")
 
+    def test_designer_drafts_sop_without_tools(self):
+        # a bot with no tools is a drafter: described workflow -> SOP draft
+        bot = self._bot([])
+        events = run_agent(self.store, self.broker, "ws", bot, "analyst.a",
+                           "每天早上过一遍未结告警。高危的查报价源。写小结发给组里。",
+                           provider=MockProvider())
+        self.assertEqual([e for e in events if e["type"] == "tool_call"], [])
+        final = events[-1]["content"]
+        self.assertIn("SOP draft", final)
+        self.assertIn("1.", final)
+        self.assertIn("3.", final)
+        self.assertIn("daily", final)      # cadence detected from 每天
+        self.assertIn("Before sign-off", final)
+
+    def test_designer_short_input_gets_help(self):
+        bot = self._bot([])
+        events = run_agent(self.store, self.broker, "ws", bot, "analyst.a",
+                           "hi", provider=MockProvider())
+        self.assertIn("Describe a workflow", events[-1]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

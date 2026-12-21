@@ -109,7 +109,7 @@ details.tool-result pre {
   background: var(--panel); border: 1px solid var(--border);
   border-radius: 3px 12px 12px 12px; padding: 12px 15px;
 }
-.final-actions { margin-top: 4px; }
+.final-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .pending { color: var(--muted); font-style: italic; }
 
 .chat-input { padding: 12px 22px 16px; border-top: 1px solid var(--border); }
@@ -117,6 +117,7 @@ details.tool-result pre {
 .suggest button {
   background: none; border: 1px solid var(--border); color: var(--muted);
   font-size: 12px; border-radius: 99px; padding: 3px 10px; cursor: pointer;
+  text-align: left;
 }
 .suggest button:hover { color: var(--text); border-color: var(--accent-2); }
 .chat-input form { display: flex; gap: 8px; }
@@ -136,7 +137,7 @@ button.ghost:hover { color: var(--text); border-color: var(--accent); }
 .md h2 { font-size: 15px; margin: 4px 0 8px; }
 .md h3 { font-size: 13.5px; margin: 12px 0 4px; }
 .md p { margin: 6px 0; }
-.md ul { margin: 6px 0; padding-left: 20px; }
+.md ul, .md ol { margin: 6px 0; padding-left: 20px; }
 .md li { margin: 2px 0; }
 .md code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
@@ -191,16 +192,17 @@ details.skill { background: var(--panel); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; }
 details.skill pre { white-space: pre-wrap; color: var(--muted); font-size: 12.5px; }
 
-/* dialog */
+/* dialogs */
 dialog {
   background: var(--panel); color: var(--text);
   border: 1px solid var(--border); border-radius: 12px;
   width: min(560px, 92vw); padding: 20px 22px;
 }
 dialog::backdrop { background: rgba(0,0,0,.55); }
-#bot-form { display: flex; flex-direction: column; gap: 10px; }
-#bot-form h2 { margin: 0 0 4px; font-size: 16px; }
-#bot-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 { margin: 0 0 4px; font-size: 16px; }
+dialog form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.hint { font-size: 11.5px; color: var(--muted); margin: 0; }
 fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px 10px; }
 legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -210,6 +212,6 @@ legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
 .checks input { width: auto; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .dialog-actions button { font: inherit; border-radius: 7px; padding: 7px 14px; cursor: pointer; }
-#bot-cancel { background: none; border: 1px solid var(--border); color: var(--muted); }
+.dialog-actions .cancel { background: none; border: 1px solid var(--border); color: var(--muted); }
 
 .empty { padding: 40px; color: var(--muted); text-align: center; }

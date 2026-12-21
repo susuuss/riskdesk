@@ -7,10 +7,13 @@ regulated financial firms, small enough to read in an afternoon:
 - **Tool broker**: the *only* component with data access — the model sees tool
   schemas, never credentials or connection details
 - **Per-user audit trail**: every tool call (denials included) is logged under
-  the identity of the human whose request triggered it
+  the identity of the human user whose request triggered it
 - **Workspaces**: bots, artifacts and audit are isolated per workspace
 - **Skills**: reusable markdown SOPs loaded into a bot's context
 - **Routines**: scheduled bot runs whose reports land in **Artifacts**
+- **Workflow capture**: describe a manual process to the Workflow Designer
+  bot; it drafts an SOP — *you* approve it into a skill and schedule it as a
+  routine. The AI drafts, a human clicks save.
 - **Human review by design**: bots only read and draft; every investigation
   ends with a checklist for a person to act on
 
@@ -55,6 +58,25 @@ and it will:
 
 Each of those steps is a separate, permission-checked, logged tool call.
 
+## From a described workflow to an automated one
+
+The second loop RiskDesk demonstrates: turning tribal knowledge into platform
+assets.
+
+1. Tell the **Workflow Designer** bot how you do something by hand
+   (*"Every morning I go through open alerts, check quote sources for the
+   high-severity ones, and post a summary to the team"*).
+2. It answers with a structured **SOP draft** — cadence, numbered steps, a
+   sign-off checklist.
+3. You click **Save as skill** (the draft becomes a reusable SOP), attach the
+   skill to a bot, then **Schedule as routine** to put it on a cadence.
+4. From then on the routine runs automatically, reports land in Artifacts,
+   and your job becomes reviewing instead of doing.
+
+The model never writes platform configuration itself: drafts become skills
+and routines only when a human approves them, and each approved save is
+audited under that human's identity.
+
 ## Architecture
 
 ```
@@ -89,8 +111,9 @@ These are the properties the platform exists to demonstrate:
 4. **Deterministic checks stay separate from model narrative.** The deviation
    check is plain arithmetic with tests; the model may only cite it, not
    compute it.
-5. **The platform drafts, humans decide.** Tools are read-only and every
-   investigation ends in a human-review checklist.
+5. **The platform drafts, humans decide.** Tools are read-only, drafts become
+   skills and routines only on human approval, and every investigation ends
+   in a human-review checklist.
 
 ## Extending it
 
@@ -98,8 +121,9 @@ These are the properties the platform exists to demonstrate:
   description, JSON schema, callable). It immediately appears in the bot
   builder and the Tools tab.
 - **New bot**: click **+ New** in the UI — pick its tools and skills.
-- **New skill**: drop a markdown SOP in `skills/` and register it in
-  `riskdesk/seed.py` (or insert via the store).
+- **New skill**: approve one from a Workflow Designer draft, drop a markdown
+  SOP in `skills/` and register it in `riskdesk/seed.py`, or insert via the
+  store.
 - **New provider**: implement `complete(system, messages, tools)` in
   `riskdesk/agent.py`.
 
@@ -110,7 +134,8 @@ python -m unittest discover -s tests -v   # stdlib only, no install needed
 ```
 
 Covered: the deviation math, broker permission enforcement + audit (incl.
-workspace isolation), and the full mock agent chain end to end.
+workspace isolation), the full mock agent chain end to end, and the workflow
+designer's drafting path.
 
 ## Honest limitations
 

@@ -11,7 +11,7 @@ import uvicorn
 from riskdesk.app import create_app
 from riskdesk.broker import ToolBroker
 from riskdesk.scheduler import RoutineScheduler
-from riskdesk.seed import seed
+from riskdesk.seed import ensure_designer, seed
 from riskdesk.store import Store
 from riskdesk.tools_builtin import register_builtin
 
@@ -21,6 +21,7 @@ store = Store(os.environ.get("RISKDESK_DB", os.path.join(BASE, "riskdesk.db")))
 broker = ToolBroker(store)
 register_builtin(broker, os.path.join(BASE, "data"))
 seed(store, os.path.join(BASE, "skills"))
+ensure_designer(store)
 scheduler = RoutineScheduler(store, broker)
 app = create_app(store, broker, scheduler)
 

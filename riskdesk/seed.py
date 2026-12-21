@@ -1,10 +1,34 @@
 """Demo content: workspaces, bots, skills and a routine. Idempotent."""
 import os
 
+DESIGNER_PROMPT = (
+    "You are a workflow designer. The user describes a process they run by "
+    "hand; you turn it into a precise, numbered SOP draft: trigger or cadence, "
+    "steps with the data each step needs, and a sign-off checklist. You never "
+    "save anything yourself — the user reviews the draft and approves it into "
+    "a skill (and a routine, if it runs on a cadence)."
+)
+
 
 def _read(path):
     with open(path, encoding="utf-8") as f:
         return f.read()
+
+
+def ensure_designer(store):
+    """Make sure the Workflow Designer bot exists (idempotent, survives old DBs)."""
+    for b in store.bots():
+        if b["name"] == "Workflow Designer":
+            return b["id"]
+    workspaces = store.workspaces()
+    if not workspaces:
+        return None
+    risk = next((w for w in workspaces if w["name"] == "Risk Ops"), workspaces[0])
+    return store.add_bot(
+        risk["id"], "Workflow Designer", DESIGNER_PROMPT,
+        description="Describe a manual workflow; get back an SOP draft to approve.",
+        tools=[], skills=[],
+    )
 
 
 def seed(store, skills_dir):

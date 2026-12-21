@@ -68,6 +68,15 @@ function mdToHtml(src) {
       out.push(html + "</tbody></table>");
       continue;
     }
+    if (/^\d+\. /.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\d+\. /.test(lines[i])) {
+        items.push("<li>" + inline(lines[i].replace(/^\d+\. /, "")) + "</li>");
+        i++;
+      }
+      out.push("<ol>" + items.join("") + "</ol>");
+      continue;
+    }
     if (/^- /.test(line)) {
       const items = [];
       while (i < lines.length && /^- /.test(lines[i])) {
@@ -83,7 +92,7 @@ function mdToHtml(src) {
     }
     const para = [];
     while (i < lines.length && !/^\s*$/.test(lines[i]) &&
-           !/^(#|\||- )/.test(lines[i])) { para.push(lines[i]); i++; }
+           !/^(#|\||- |\d+\. )/.test(lines[i])) { para.push(lines[i]); i++; }
     out.push("<p>" + inline(para.join(" ")) + "</p>");
   }
   return out.join("\n");
@@ -97,6 +106,18 @@ const user = () => $("#user").value;
 const botsInWs = () => state.data.bots.filter(b => b.workspace_id === ws());
 const currentBot = () => botsInWs().find(b => b.id === state.botId);
 const fmtTime = ts => new Date(ts * 1000).toLocaleString();
+
+function draftTitle(content) {
+  const m = content.match(/^#+\s*(?:SOP draft:\s*)?(.+)$/m);
+  return m ? m[1].trim() : "New SOP";
+}
+
+function slugify(s) {
+  return s.toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "new-skill";
+}
 
 /* ---------- sidebar ---------- */
 
@@ -141,8 +162,7 @@ function renderEvent(ev) {
     const box = el("div", { class: "final" }, el("div", { class: "md", html: mdToHtml(ev.content) }));
     const save = el("button", {
       class: "ghost", onclick: async e => {
-        const m = ev.content.match(/^#+\s*(.+)$/m);
-        const title = (m ? m[1] : "Chat report") + " — " + new Date().toLocaleString();
+        const title = draftTitle(ev.content) + " — " + new Date().toLocaleString();
         await api("/api/artifacts", {
           method: "POST",
           body: JSON.stringify({
@@ -154,7 +174,13 @@ function renderEvent(ev) {
         e.target.disabled = true;
       },
     }, "Save as artifact");
-    box.appendChild(el("div", { class: "final-actions" }, save));
+    const asSkill = el("button", {
+      class: "ghost", onclick: () => openSkillDialog(ev.content),
+    }, "Save as skill");
+    const asRoutine = el("button", {
+      class: "ghost", onclick: () => openRoutineDialog(ev.content),
+    }, "Schedule as routine");
+    box.appendChild(el("div", { class: "final-actions" }, save, asSkill, asRoutine));
     return box;
   }
   return el("div", {});
@@ -212,9 +238,11 @@ function renderChat() {
     },
   }, input, send);
 
+  const tips = bot.tools.length
+    ? ["Review alert A-101", "Sweep the open alerts", "Status report"]
+    : ["Every morning I go through open alerts, check quote sources for the high-severity ones, and post a summary to the team."];
   const suggest = el("div", { class: "suggest" },
-    ...["Review alert A-101", "Sweep the open alerts", "Status report"].map(s =>
-      el("button", { onclick: () => { input.value = s; input.focus(); } }, s)));
+    ...tips.map(s => el("button", { onclick: () => { input.value = s; input.focus(); } }, s)));
 
   main.appendChild(head);
   main.appendChild(log);
@@ -319,7 +347,7 @@ async function renderAudit() {
   main.appendChild(el("div", { class: "view-head" },
     el("h1", {}, "Audit log"),
     el("div", { class: "sub" },
-      "Every tool call, under the identity of the user who triggered it — denials included.")));
+      "Every tool call and every approved save, under the identity of the user who triggered it — denials included.")));
   const res = await api("/api/audit?workspace_id=" + encodeURIComponent(ws()));
   const pane = el("div", { class: "pane" });
   if (!res.audit.length) {
@@ -396,9 +424,9 @@ async function submitBot(e) {
   const form = $("#bot-form");
   const body = {
     workspace_id: ws(),
-    name: form.name.value.trim(),
-    description: form.description.value.trim(),
-    system_prompt: form.system_prompt.value.trim(),
+    name: form.elements["name"].value.trim(),
+    description: form.elements["description"].value.trim(),
+    system_prompt: form.elements["system_prompt"].value.trim(),
     tools: [...form.querySelectorAll('input[name="tool"]:checked')].map(i => i.value),
     skills: [...form.querySelectorAll('input[name="skill"]:checked')].map(i => i.value),
   };
@@ -410,7 +438,74 @@ async function submitBot(e) {
     $("#bot-dialog").close();
     form.reset();
     renderBots();
-    setNav();
+    render();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+/* ---------- approve a draft: save as skill / schedule as routine ---------- */
+
+function openSkillDialog(content) {
+  const f = $("#skill-form");
+  const title = draftTitle(content);
+  f.elements["title"].value = title;
+  f.elements["name"].value = slugify(title);
+  f.elements["content"].value = content;
+  $("#skill-dialog").showModal();
+}
+
+async function submitSkill(e) {
+  e.preventDefault();
+  const f = $("#skill-form");
+  try {
+    await api("/api/skills", {
+      method: "POST",
+      body: JSON.stringify({
+        workspace_id: ws(), user: user(),
+        name: f.elements["name"].value.trim(),
+        title: f.elements["title"].value.trim(),
+        content: f.elements["content"].value,
+      }),
+    });
+    state.data = await api("/api/state");
+    $("#skill-dialog").close();
+    f.reset();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function openRoutineDialog(content) {
+  const f = $("#routine-form");
+  const sel = f.elements["bot_id"];
+  sel.innerHTML = "";
+  for (const b of botsInWs()) sel.appendChild(el("option", { value: b.id }, b.name));
+  const title = draftTitle(content);
+  f.elements["name"].value = title;
+  f.elements["prompt"].value =
+    'Run the workflow "' + title + '" end to end and produce a report for human review.';
+  f.elements["interval_minutes"].value = 1440;
+  $("#routine-dialog").showModal();
+}
+
+async function submitRoutine(e) {
+  e.preventDefault();
+  const f = $("#routine-form");
+  try {
+    await api("/api/routines", {
+      method: "POST",
+      body: JSON.stringify({
+        workspace_id: ws(), user: user(),
+        bot_id: f.elements["bot_id"].value,
+        name: f.elements["name"].value.trim(),
+        prompt: f.elements["prompt"].value.trim(),
+        interval_minutes: parseInt(f.elements["interval_minutes"].value, 10),
+      }),
+    });
+    $("#routine-dialog").close();
+    f.reset();
+    state.view = "routines";
     render();
   } catch (err) {
     alert(err.message);
@@ -438,8 +533,11 @@ async function boot() {
   document.querySelectorAll("#nav button").forEach(btn =>
     btn.addEventListener("click", () => { state.view = btn.dataset.view; render(); }));
   $("#new-bot").addEventListener("click", openBotDialog);
-  $("#bot-cancel").addEventListener("click", () => $("#bot-dialog").close());
+  document.querySelectorAll("button[data-close]").forEach(btn =>
+    btn.addEventListener("click", () => document.getElementById(btn.dataset.close).close()));
   $("#bot-form").addEventListener("submit", submitBot);
+  $("#skill-form").addEventListener("submit", submitSkill);
+  $("#routine-form").addEventListener("submit", submitRoutine);
   renderBots();
   render();
 }
