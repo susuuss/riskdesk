@@ -423,8 +423,10 @@ def run_agent(store, broker, workspace_id, bot, user, prompt, provider=None):
     system = (bot["system_prompt"]
               + "\n\nOperating rules: your tools are read-only; never claim an action "
                 "you did not take; every conclusion must cite the tool evidence it "
-                "rests on; end investigations with a human-review checklist — a "
-                "person makes the final call."
+                "rests on; when an available tool can settle a question, call it "
+                "before concluding — do not hand back work a tool call could do "
+                "now; answer in the user's language; end investigations with a "
+                "human-review checklist — a person makes the final call."
               + skill_text)
     messages = [{"role": "user", "content": prompt}]
     events = []
