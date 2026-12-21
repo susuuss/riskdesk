@@ -521,11 +521,31 @@ function render() {
 }
 
 async function boot() {
+  const savedTheme = localStorage.getItem("riskdesk-theme") || "light";
+  document.documentElement.dataset.theme = savedTheme;
+  const tbtn = $("#theme-toggle");
+  const setThemeIcon = () => {
+    tbtn.textContent = document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙";
+  };
+  setThemeIcon();
+  tbtn.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("riskdesk-theme", next);
+    setThemeIcon();
+  });
   state.data = await api("/api/state");
   $("#provider-tag").textContent = "provider: " + state.data.provider;
   for (const w of state.data.workspaces) {
     $("#workspace").appendChild(el("option", { value: w.id }, w.name));
   }
+  // default to the busiest workspace, not the alphabetically first one
+  let busiest = null, busiestCount = -1;
+  for (const w of state.data.workspaces) {
+    const n = state.data.bots.filter(b => b.workspace_id === w.id).length;
+    if (n > busiestCount) { busiest = w; busiestCount = n; }
+  }
+  if (busiest) $("#workspace").value = busiest.id;
   for (const u of state.data.users) {
     $("#user").appendChild(el("option", { value: u }, u));
   }
