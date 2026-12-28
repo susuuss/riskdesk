@@ -551,13 +551,15 @@ async function boot() {
   }
   $("#workspace").addEventListener("change", () => { renderBots(); render(); });
   document.querySelectorAll("#nav button").forEach(btn =>
-    btn.addEventListener("click", () => { state.view = btn.dataset.view; render(); }));
+    btn.addEventListener("click", () => { state.view = btn.dataset.view; location.hash = btn.dataset.view; render(); }));
   $("#new-bot").addEventListener("click", openBotDialog);
   document.querySelectorAll("button[data-close]").forEach(btn =>
     btn.addEventListener("click", () => document.getElementById(btn.dataset.close).close()));
   $("#bot-form").addEventListener("submit", submitBot);
   $("#skill-form").addEventListener("submit", submitSkill);
   $("#routine-form").addEventListener("submit", submitRoutine);
+  const hashView = (location.hash || "").slice(1);
+  if (["chat", "artifacts", "routines", "audit", "tools"].includes(hashView)) state.view = hashView;
   renderBots();
   render();
 }
