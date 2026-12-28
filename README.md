@@ -1,5 +1,7 @@
 # RiskDesk
 
+[![checks](https://github.com/susuuss/riskdesk/actions/workflows/check.yml/badge.svg)](https://github.com/susuuss/riskdesk/actions/workflows/check.yml)
+
 A compact, self-hosted **AI-agent platform** — the pattern used inside
 regulated financial firms, small enough to read in an afternoon:
 
@@ -20,6 +22,8 @@ regulated financial firms, small enough to read in an afternoon:
 It ships with a **deterministic mock provider**, so a fresh clone demos the
 whole platform end to end **with no API key and no network**. Point it at the
 Claude API with one environment variable when you want a real model.
+
+![An alert investigation in RiskDesk: logged tool calls, a deterministic deviation check, and a report that ends in a human-review checklist](docs/screenshots/chat.png)
 
 ## Quickstart
 
@@ -74,6 +78,8 @@ and it will:
 
 Each of those steps is a separate, permission-checked, logged tool call.
 
+![The audit log: every tool call recorded under the identity of the human or routine that triggered it](docs/screenshots/audit.png)
+
 ## From a described workflow to an automated one
 
 The second loop RiskDesk demonstrates: turning tribal knowledge into platform
@@ -92,6 +98,8 @@ assets.
 The model never writes platform configuration itself: drafts become skills
 and routines only when a human approves them, and each approved save is
 audited under that human's identity.
+
+![Artifacts: scheduled routine runs deliver review-ready reports to one shelf](docs/screenshots/artifacts.png)
 
 ## Architecture
 
@@ -132,6 +140,8 @@ These are the properties the platform exists to demonstrate:
    in a human-review checklist.
 
 ## Extending it
+
+![Tools & skills: the broker's read-only tool registry and reusable SOPs](docs/screenshots/tools.png)
 
 - **New tool**: register one function in `riskdesk/tools_builtin.py` (name,
   description, JSON schema, callable). It immediately appears in the bot
